@@ -297,6 +297,43 @@ même image en recette et en production.
 Un résumé du déploiement présente l'image, la version,
 le commit et l'auteur du déclenchement.
 
+#### Étape 7 — Exécution du processus complet
+
+Le pipeline CD a été déclenché automatiquement après
+la fusion de la Pull Request #9 dans main.
+
+| Job | Durée | Statut |
+|---|---:|---|
+| Construction et publication | 28 s | Succès |
+| Déploiement recette | 15 s | Succès |
+| Déploiement production | 11 s | Succès |
+| Durée totale du pipeline | 66 s | Succès |
+
+Commit : `fa82a68`.
+
+Les trois jobs ont été exécutés avec succès.
+Les tests de fumée permettent de vérifier le bon
+fonctionnement de l'application après chaque déploiement.
+
+Le déploiement par digest permet d'utiliser la même
+image Docker en recette et en production.
+
+![Preuve](captures/leprocessuscomplet.png)
+![Preuve](captures/deployment-summary.png)
+
+### TP 2C — Release versionnée et retour arrière
+
+#### Étape 8 — Release automatique
+
+Ajout d'un job release au pipeline CD afin d'automatiser
+la publication des releases GitHub.
+
+La release est créée uniquement pour les tags de version
+et après la réussite du déploiement en production.
+
+Les notes de version sont générées automatiquement
+avec GitHub CLI.
+
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
