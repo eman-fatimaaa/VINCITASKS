@@ -134,6 +134,56 @@ Ce TP permet de mettre en place une chaîne d'intégration
 continue sécurisée, automatisée et optimisée, garantissant
 la qualité du code avant son intégration dans la branche main.
 
+## Bonus
+
+### Hook pre-commit
+
+Mise en place d'un hook Git `pre-commit` permettant
+d'exécuter automatiquement Ruff avant chaque commit.
+
+Si une erreur est détectée, le commit est bloqué jusqu'à
+la correction du code.
+
+Cette approche permet de détecter les anomalies plus tôt
+dans le cycle de développement et s'inscrit dans la
+démarche Shift Left du DevSecOps.
+
+![Preuve](captures/hook-pre-commit.png)
+
+### Bonus — Signature des commits SSH
+
+Configuration de la signature automatique des commits
+Git à l'aide d'une clé SSH.
+
+La signature permet de garantir l'intégrité des commits
+et de vérifier l'identité associée à la clé de signature.
+
+Le commit `da2584b` a été signé avec succès et vérifié
+par GitHub, comme le confirme le badge « Verified ».
+La règle `Require signed commits` a été activée afin
+d'imposer la signature des commits sur la branche main.
+
+![Vérification de la signature SSH](captures/signature-ssh.png)
+
+### Bonus — GitLab CI
+
+Création d'un pipeline GitLab CI équivalent au pipeline
+GitHub Actions dans le fichier `.gitlab-ci.yml`.
+
+Le pipeline comprend :
+- Deux stages : lint et test.
+- Une matrice Python 3.11 et 3.12.
+- La mise en cache des dépendances pip.
+- L'archivage des rapports JUnit XML.
+- L'annulation automatique des exécutions obsolètes.
+
+GitLab CI utilise une syntaxe basée sur les stages,
+les scripts et les images Docker, tandis que GitHub
+Actions utilise des jobs, des steps et des actions
+réutilisables.
+
+Les deux solutions permettent d'automatiser les
+vérifications et d'assurer la qualité du code.
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
