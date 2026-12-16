@@ -15,6 +15,10 @@ jobs:
       contents: read
       packages: write
 
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      image: ${{ steps.reference.outputs.image }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -50,3 +54,68 @@ jobs:
             APP_VERSION=${{ steps.meta.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Generate immutable image reference
+        id: reference
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}@${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+
+  deploy-recette:
+    name: Déploiement recette
+    needs: image
+    runs-on: ubuntu-latest
+    environment: recette
+
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Deploy
+        run: bash scripts/deploy.sh recette "${{ needs.image.outputs.image }}"
+
+      - name: Smoke test
+        run: bash scripts/smoke-test.sh "${{ needs.image.outputs.version }}"
+
+  deploy-production:
+    name: Déploiement production
+    needs: [image, deploy-recette]
+    runs-on: ubuntu-latest
+    environment: production
+
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Deploy
+        run: bash scripts/deploy.sh production "${{ needs.image.outputs.image }}"
+
+      - name: Smoke test
+        run: bash scripts/smoke-test.sh "${{ needs.image.outputs.version }}"
+
+      - name: Deployment summary
+        run: |
+          echo "## Déploiement en production" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Image : ${{ needs.image.outputs.image }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Version : ${{ needs.image.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Commit : $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Auteur du déclenchement : $GITHUB_ACTOR" >> "$GITHUB_STEP_SUMMARY"

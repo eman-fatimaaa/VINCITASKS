@@ -234,6 +234,69 @@ Cette optimisation réduit les besoins en stockage,
 les temps de transfert et la surface d'attaque potentielle
 grâce à la suppression de composants système inutiles.
 
+#### Étape 4 — Publication de la première version
+
+#### Étape 4 — Publication de la première version
+
+Création du tag Git `v1.0.0` afin de déclencher
+automatiquement la construction et la publication
+de la première version livrable sur GHCR.
+
+Tags disponibles :
+- `1.0.0`
+- `latest`
+- `sha-063dbbe`
+
+Digest de l'image :
+
+`sha256:a1b8d0dcb1e421512dfd9029cb06069fe634d12bf00580a15fbbf848f5534b99`
+
+Le digest a été récupéré à l'aide de la commande :
+
+docker buildx imagetools inspect ghcr.io/eman-fatimaaa/vincitasks:1.0.0
+
+Un tag est une référence lisible et modifiable permettant
+d'identifier une version d'image. Un digest est une
+empreinte cryptographique immuable permettant de garantir
+le déploiement du même contenu en recette et en production.
+
+### TP 2B — Déploiement continu
+
+#### Étape 5 — Création des environnements
+
+Création de deux environnements GitHub :
+
+- `recette` : déploiement automatique sans approbation.
+- `production` : approbation obligatoire par le collaborateur
+  et interdiction de l'auto-approbation.
+
+Les déploiements sont autorisés uniquement depuis la branche
+`main` et les tags correspondant au motif `v*`.
+
+Cette séparation permet de valider l'application en recette
+avant son déploiement en production.
+
+#### Étape 6 — Automatisation des déploiements
+
+Création des scripts `deploy.sh` et `smoke-test.sh`
+pour automatiser le déploiement et vérifier le bon
+fonctionnement de l'application.
+
+Le pipeline CD comprend trois jobs :
+
+- `image` : construction et publication de l'image Docker.
+- `deploy-recette` : déploiement automatique et test de fumée.
+- `deploy-production` : déploiement après approbation manuelle.
+
+Le digest et la version de l'image sont transmis entre
+les jobs grâce aux outputs GitHub Actions.
+
+Le déploiement par digest garantit l'utilisation de la
+même image en recette et en production.
+
+Un résumé du déploiement présente l'image, la version,
+le commit et l'auteur du déclenchement.
+
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
