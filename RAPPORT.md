@@ -334,6 +334,33 @@ et après la réussite du déploiement en production.
 Les notes de version sont générées automatiquement
 avec GitHub CLI.
 
+##### Résolution d'un problème d'authentification Docker
+
+Une erreur d'authentification auprès de Docker Hub
+empêchait l'initialisation de Docker Buildx.
+
+Le problème a été résolu en ajoutant une étape
+d'authentification avant la configuration de Buildx,
+avec un jeton d'accès stocké dans les secrets GitHub.
+
+Après correction, le pipeline CD s'est exécuté avec
+succès en 69 secondes.
+
+#### Étape 9 — Workflow de retour arrière
+
+Création du workflow `rollback.yml` permettant de restaurer
+une version précédente de l'application.
+
+Le workflow est déclenché manuellement avec
+`workflow_dispatch` et nécessite la saisie de la version
+à restaurer.
+
+Après approbation, l'image est récupérée depuis GHCR,
+déployée en production et vérifiée par un test de fumée.
+
+Cette procédure permet de restaurer une version stable
+sans reconstruire l'image ni modifier le code source.
+
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
