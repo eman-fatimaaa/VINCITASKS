@@ -234,6 +234,26 @@ Cette optimisation réduit les besoins en stockage,
 les temps de transfert et la surface d'attaque potentielle
 grâce à la suppression de composants système inutiles.
 
+#### Étape 3 — Publication automatique de l'image Docker
+
+Création du workflow `.github/workflows/cd.yml` afin
+d'automatiser la construction et la publication des
+images Docker sur GitHub Container Registry (GHCR).
+
+Le pipeline est déclenché lors d'un push sur main
+ou de la publication d'un tag de version.
+
+- Utilisation de Docker Buildx pour la construction.
+- Authentification sécurisée avec GITHUB_TOKEN.
+- Permissions minimales : contents read et packages write.
+- Génération automatique des tags SHA et SemVer.
+- Transmission de la version avec APP_VERSION.
+- Mise en cache des couches Docker pour optimiser les builds.
+
+Cette automatisation permet de produire des images
+versionnées et prêtes à être déployées, sans intervention
+manuelle.
+
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
