@@ -187,6 +187,53 @@ vérifications et d'assurer la qualité du code.
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
+### TP 2A — Construction et publication de l'image
+
+#### Étape 1 — Création du Dockerfile
+
+Création d'un Dockerfile multi-stage basé sur Python 3.12-slim
+afin de séparer l'installation des dépendances de l'exécution
+de l'application.
+
+L'application utilise Gunicorn sur le port 8000 et fonctionne
+avec un utilisateur non root (UID 10001).
+
+La version de l'application est configurable avec APP_VERSION.
+Un HEALTHCHECK permet de vérifier sa disponibilité via /health.
+
+Le fichier .dockerignore exclut les fichiers inutiles du
+contexte de build afin d'optimiser la construction de l'image.
+
+#### Étape 2 — Tests locaux de l'image Docker
+
+L'image Docker a été construite avec la version
+`0.0.1-local` et exécutée dans un conteneur.
+
+Résultats des vérifications :
+
+- Endpoint `/health` : status ok.
+- Version : 0.0.1-local.
+- Utilisateur non root : UID 10001.
+- État du conteneur : healthy.
+- Port de l'application : 8000.
+
+L'ensemble des vérifications fonctionnelles est réussi.
+
+##### Comparaison des tailles d'images
+
+| Mesure | Python slim | Python complet | Réduction |
+|---|---:|---:|---:|
+| Utilisation disque | 222 MB | 1.64 GB | 86.5 % |
+| Taille du contenu | 47.6 MB | 411 MB | 88.4 % |
+
+L'utilisation de l'image python:3.12-slim permet de
+réduire l'utilisation disque d'environ 86.5 %, tout en
+conservant le bon fonctionnement de l'application.
+
+Cette optimisation réduit les besoins en stockage,
+les temps de transfert et la surface d'attaque potentielle
+grâce à la suppression de composants système inutiles.
+
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
