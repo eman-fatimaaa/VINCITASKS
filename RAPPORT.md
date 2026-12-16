@@ -103,10 +103,17 @@ Une Pull Request dont les tests échouent ne peut pas
 
 ![Preuve](captures/testCasé.png)
 
-#### Étape 13 — Badge CI et concurrency
-- Ajout d'un badge CI dans le README.
-- Annulation automatique des exécutions obsolètes.
-- Optimisation de l'utilisation des ressources.
+#### Étape 13 — Badge CI et gestion de la concurrence
+
+Un badge CI a été ajouté au README.md afin de visualiser
+l'état du pipeline.
+
+La configuration `concurrency` permet d'annuler les
+exécutions obsolètes lorsqu'une nouvelle exécution est
+déclenchée pour la même référence Git.
+
+Cette configuration optimise l'utilisation des ressources
+et évite les exécutions inutiles.
 
 ---
 
