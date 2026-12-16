@@ -361,6 +361,36 @@ déployée en production et vérifiée par un test de fumée.
 Cette procédure permet de restaurer une version stable
 sans reconstruire l'image ni modifier le code source.
 
+#### Étape 10 — Simulation d'un incident en production
+
+Dans le cadre d'une simulation d'incident, la version
+1.1.0 a été déclarée défectueuse.
+
+Le workflow de rollback a été déclenché manuellement
+afin de restaurer la version stable 1.0.0.
+
+| Mesure | Résultat |
+|---|---|
+| Version défectueuse | 1.1.0 |
+| Version restaurée | 1.0.0 |
+| Durée totale du workflow | 56 s |
+| Durée du job de rollback | 23 s |
+| Approbation manuelle | Validée |
+| Test de fumée | Succès |
+| Statut final | Succès |
+
+Le retour arrière a été réalisé sans reconstruction
+de l'image Docker ni modification du code source.
+
+##### Pistes d'amélioration
+
+- Conserver les images stables en cache sur les serveurs
+  afin de réduire le temps de téléchargement.
+- Mettre en place des alertes automatiques et une procédure
+  d'approbation rapide pour les incidents critiques.
+
+![Retour arrière en production](captures/rollback-production.png)
+
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
