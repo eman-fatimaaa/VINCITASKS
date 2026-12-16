@@ -134,6 +134,21 @@ Ce TP permet de mettre en place une chaîne d'intégration
 continue sécurisée, automatisée et optimisée, garantissant
 la qualité du code avant son intégration dans la branche main.
 
+## Bonus
+
+### Hook pre-commit
+
+Mise en place d'un hook Git `pre-commit` permettant
+d'exécuter automatiquement Ruff avant chaque commit.
+
+Si une erreur est détectée, le commit est bloqué jusqu'à
+la correction du code.
+
+Cette approche permet de détecter les anomalies plus tôt
+dans le cycle de développement et s'inscrit dans la
+démarche Shift Left du DevSecOps.
+
+![Preuve](captures/hook-pre-commit.png)
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
