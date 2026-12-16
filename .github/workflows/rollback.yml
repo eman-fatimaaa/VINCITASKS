@@ -1,0 +1,60 @@
+
+name: Rollback production
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à restaurer (ex: 1.0.0)"
+        required: true
+        type: string
+
+jobs:
+  rollback:
+    name: Retour arrière en production
+    runs-on: ubuntu-latest
+    environment: production
+
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull requested image
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:${VERSION}"
+
+          if ! docker pull "$IMAGE"; then
+            echo "::error::Impossible de récupérer l'image $IMAGE"
+            exit 1
+          fi
+
+          echo "ROLLBACK_IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Deploy previous version
+        run: bash scripts/deploy.sh production "$ROLLBACK_IMAGE"
+
+      - name: Smoke test
+        env:
+          VERSION: ${{ inputs.version }}
+        run: bash scripts/smoke-test.sh "$VERSION"
+
+      - name: Rollback summary
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          echo "## Retour arrière en production" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Version restaurée : $VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Image : $ROLLBACK_IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Statut : succès" >> "$GITHUB_STEP_SUMMARY"
