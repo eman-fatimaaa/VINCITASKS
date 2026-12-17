@@ -43,6 +43,8 @@ jobs:
           echo "ROLLBACK_IMAGE=$IMAGE" >> "$GITHUB_ENV"
 
       - name: Deploy previous version
+        env:
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
         run: bash scripts/deploy.sh production "$ROLLBACK_IMAGE"
 
       - name: Smoke test
