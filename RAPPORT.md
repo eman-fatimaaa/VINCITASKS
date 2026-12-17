@@ -236,8 +236,6 @@ grâce à la suppression de composants système inutiles.
 
 #### Étape 4 — Publication de la première version
 
-#### Étape 4 — Publication de la première version
-
 Création du tag Git `v1.0.0` afin de déclencher
 automatiquement la construction et la publication
 de la première version livrable sur GHCR.
@@ -391,6 +389,161 @@ de l'image Docker ni modification du code source.
 
 ![Retour arrière en production](captures/rollback-production.png)
 
-## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
+## Jour 3 — Sécuriser le pipeline (Shift Left)
+
+### TP 3A — Chasse aux secrets et durcissement
+
+#### Étape 1 — Inventaire des secrets
+
+Analyse du dépôt et de son historique Git avec Gitleaks.
+
+Résultats :
+- Nombre de commits analysés : 27.
+- Nombre de secrets potentiels détectés : 1.
+
+| Fichier et ligne | Règle Gitleaks | Classification | Justification |
+|---|---|---|---|
+| app/config.py:10 | generic-api-key | Secret potentiel | Clé d'accès codée en dur, présentant une entropie élevée. Sa validité réelle reste à confirmer. |
+
+##### Analyse statique avec Bandit
+
+Bandit a analysé 109 lignes de code Python et détecté
+5 anomalies : 2 de sévérité faible et 3 de sévérité moyenne.
+
+| Règle | Fichier | Anomalie | Sévérité |
+|---|---|---|---|
+| B104 | wsgi.py:6 | Écoute sur toutes les interfaces | Moyenne |
+| B105 | app/config.py:8 | SECRET_KEY codée en dur | Faible |
+| B105 | app/config.py:10 | Clé de stockage codée en dur | Faible |
+| B608 | app/routes.py:68 | Risque d'injection SQL | Moyenne |
+| B506 | app/routes.py:76 | Chargement YAML non sécurisé | Moyenne |
+
+##### Comparaison des outils
+
+Gitleaks recherche les secrets exposés dans le code
+source et dans l'historique Git à partir de motifs
+et de caractéristiques telles que l'entropie.
+
+Bandit analyse le code Python afin d'identifier les
+pratiques de programmation non sécurisées.
+
+Les deux outils détectent la clé de stockage codée
+en dur. Bandit détecte également une autre clé
+secrète ainsi que plusieurs vulnérabilités applicatives.
+
+Ces outils sont donc complémentaires.
+
+#### Étape 2 — Procédure de remédiation
+
+En cas de découverte d'un secret exposé dans le dépôt Git,
+la procédure suivante doit être appliquée :
+
+1. Révoquer immédiatement le secret compromis afin
+   d'empêcher toute utilisation frauduleuse, conformément
+   à la règle R1 de la PSSI (24 heures maximum).
+
+2. Informer le RSSI, l'équipe DevOps et le responsable
+   du service concerné.
+
+3. Analyser les journaux d'accès, les authentifications,
+   les opérations inhabituelles et les éventuelles
+   utilisations non autorisées du secret.
+
+4. Générer un nouveau secret et le stocker dans un
+   gestionnaire de secrets sécurisé.
+
+5. Supprimer les valeurs sensibles du code source
+   et les remplacer par des variables d'environnement.
+
+6. Évaluer la nécessité de réécrire l'historique Git.
+
+7. Mettre en place des contrôles automatiques afin
+   d'éviter une nouvelle exposition.
+
+##### Réécriture de l'historique Git
+
+La réécriture de l'historique permet de supprimer les
+secrets des anciens commits, mais présente plusieurs risques :
+
+- Modification des identifiants des commits.
+- Invalidation des signatures existantes.
+- Désynchronisation des dépôts des collaborateurs.
+- Perturbation des branches, tags et Pull Requests.
+
+Elle ne permet pas de supprimer les copies déjà téléchargées
+ni d'empêcher l'utilisation d'un secret encore actif.
+
+La révocation du secret reste donc prioritaire.
+
+Dans le cadre du TP VinciTasks, l'historique sera conservé
+afin de démontrer la détection des secrets dans les anciens
+commits. Seuls les secrets confirmés comme fictifs ou
+révoqués pourront faire l'objet d'une exclusion documentée.
+
+#### Étape 3 — Externalisation des secrets
+
+Les valeurs sensibles codées en dur dans app/config.py
+ont été remplacées par des variables d'environnement
+accessibles avec os.environ.get().
+
+Un nouveau SECRET_KEY a été généré et stocké dans les
+secrets de l'environnement production sur GitHub.
+
+Le pipeline CD transmet ce secret au script deploy.sh,
+qui l'injecte dans le conteneur Docker avec l'option
+-e SECRET_KEY.
+
+Le workflow de rollback utilise également ce mécanisme.
+
+Cette configuration évite de stocker les secrets dans
+le code source et dans les images Docker.
+##### Vérification après externalisation des secrets
+
+| Contrôle | Résultat |
+|---|---|
+| Pytest | 9 tests réussis en 0.06 s |
+| Ruff | All checks passed |
+| Bandit avant correction | 5 alertes |
+| Bandit après correction | 3 alertes |
+| Alertes B105 | 0 |
+
+Les deux alertes B105 ont disparu après le remplacement
+des secrets codés en dur par des variables d'environnement.
+
+Les tests fonctionnels restent valides, ce qui confirme
+l'absence de régression détectée par les tests existants.
+
+Les trois alertes restantes (B104, B608 et B506)
+seront traitées lors de l'étape de remédiation.
+
+##### Vérification des hooks pre-commit
+
+Les hooks Gitleaks et Ruff ont été installés et
+exécutés avec succès.
+
+Un faux jeton GitHub a ensuite été ajouté volontairement
+afin de tester le mécanisme de protection.
+
+Gitleaks a détecté le secret fictif et bloqué le commit
+avant son enregistrement dans l'historique Git.
+
+Le fichier de test a ensuite été supprimé.
+![Rejet de commit](captures/rejet-commit.png)
+
+##### Première exécution de Gitleaks en CI
+
+La première exécution du workflow Security a échoué
+avec un code de sortie égal à 1.
+
+Gitleaks a détecté un identifiant de stockage dans
+l'historique Git :
+
+- Fichier : app/config.py
+- Ligne : 9
+- Règle : aws-access-token
+
+Cette détection confirme que la suppression des secrets
+dans le code actuel ne suffit pas à supprimer leur
+présence dans les anciens commits.
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
