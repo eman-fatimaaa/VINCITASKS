@@ -574,4 +574,23 @@ de la chaîne d'approvisionnement logicielle.
 Cette étape contribue notamment au respect de la
 règle R7 de la PSSI.
 
+#### Étape 6 — Configuration de Dependabot
+
+Le fichier `.github/dependabot.yml` a été créé afin
+d'automatiser la surveillance des dépendances.
+
+Trois écosystèmes sont surveillés :
+
+- pip : dépendances Python.
+- github-actions : actions utilisées dans les workflows.
+- docker : images de base des conteneurs.
+
+La fréquence de vérification est hebdomadaire.
+
+Dependabot propose automatiquement des Pull Requests
+pour mettre à jour les dépendances concernées.
+
+Ce mécanisme contribue à la réduction des risques
+liés aux dépendances obsolètes et vulnérables.
+
 ## Jour 4 – DAST, non-régression, performance du pipeline
