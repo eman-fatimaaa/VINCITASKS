@@ -593,4 +593,52 @@ pour mettre à jour les dépendances concernées.
 Ce mécanisme contribue à la réduction des risques
 liés aux dépendances obsolètes et vulnérables.
 
+##### Vérification de Dependabot
+
+Après l'intégration de la configuration sur main,
+Dependabot a automatiquement ouvert 10 Pull Requests :
+
+- 5 mises à jour de dépendances Python.
+- 4 mises à jour des actions GitHub.
+- 1 mise à jour de l'image de base Docker.
+
+Les workflows CI et Security sont automatiquement
+déclenchés sur les Pull Requests proposées.
+
+Aucune Pull Request Dependabot n'a été fusionnée
+à cette étape, conformément aux consignes du TP.
+
+![Pull Requests Dependabot](captures/dependabot-pr.png)
+
+### TP 3B — Pipeline de sécurité
+
+#### Étape 7 — Intégration des contrôles de sécurité
+
+Le workflow security.yml a été complété avec cinq
+jobs exécutés en parallèle :
+
+| Job | Outil | Objectif | Bloquant |
+|---|---|---|---|
+| secrets | Gitleaks | Détection des secrets | Oui |
+| sast | Semgrep | Analyse statique du code | Non |
+| bandit | Bandit | Analyse de sécurité Python | Oui |
+| sca | pip-audit et Trivy | Analyse des dépendances | Oui |
+| image | Trivy | Analyse de l'image Docker | Oui |
+
+Les analyses sont déclenchées lors des push sur main,
+des Pull Requests, manuellement et chaque lundi
+à 06h00 UTC.
+
+Les résultats Semgrep sont exportés au format SARIF
+et transmis à GitHub Code Scanning.
+
+Un inventaire des composants logiciels (SBOM) est
+généré au format CycloneDX et conservé pendant 90 jours.
+
+Les vulnérabilités de sévérité haute ou critique
+disposant d'un correctif sont bloquantes dans Trivy.
+
+Bandit bloque les anomalies de sévérité moyenne
+ou supérieure.
+
 ## Jour 4 – DAST, non-régression, performance du pipeline
