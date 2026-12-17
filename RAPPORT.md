@@ -546,4 +546,32 @@ Cette détection confirme que la suppression des secrets
 dans le code actuel ne suffit pas à supprimer leur
 présence dans les anciens commits.
 
+#### Étape 5 — Durcissement des workflows
+
+Les quatre workflows CI, CD, Security et Rollback
+ont été durcis conformément au principe du moindre
+privilège.
+
+Mesures appliquées :
+
+- Désactivation des permissions globales avec
+  `permissions: {}`.
+- Attribution des permissions nécessaires à chaque job.
+- Désactivation de la persistance des identifiants
+  Git avec `persist-credentials: false`.
+- Épinglage des actions checkout et setup-python
+  par SHA de commit complet.
+- Vérification de l'absence d'injection directe
+  des expressions github.event dans les commandes shell.
+- Utilisation de variables d'environnement pour
+  transmettre les paramètres aux scripts.
+- Validation du format de version lors du rollback.
+
+Ces mesures réduisent les risques d'élévation de
+privilèges, d'injection de commandes et de compromission
+de la chaîne d'approvisionnement logicielle.
+
+Cette étape contribue notamment au respect de la
+règle R7 de la PSSI.
+
 ## Jour 4 – DAST, non-régression, performance du pipeline

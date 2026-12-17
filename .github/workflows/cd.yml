@@ -6,6 +6,8 @@ on:
     branches: [main]
     tags: ["v*.*.*"]
 
+permissions: {}
+
 jobs:
   image:
     name: Build and publish Docker image
@@ -21,7 +23,9 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Login to Docker Hub
         uses: docker/login-action@v3
@@ -29,9 +33,6 @@ jobs:
           registry: docker.io
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -67,8 +68,10 @@ jobs:
 
       - name: Generate immutable image reference
         id: reference
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}@${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}@${IMAGE_DIGEST}" >> "$GITHUB_OUTPUT"
 
   deploy-recette:
     name: Déploiement recette
@@ -81,7 +84,9 @@ jobs:
       packages: read
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Login to GHCR
         uses: docker/login-action@v3
@@ -91,10 +96,14 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Deploy
-        run: bash scripts/deploy.sh recette "${{ needs.image.outputs.image }}"
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+        run: bash scripts/deploy.sh recette "$IMAGE"
 
       - name: Smoke test
-        run: bash scripts/smoke-test.sh "${{ needs.image.outputs.version }}"
+        env:
+          VERSION: ${{ needs.image.outputs.version }}
+        run: bash scripts/smoke-test.sh "$VERSION"
 
   deploy-production:
     name: Déploiement production
@@ -107,7 +116,9 @@ jobs:
       packages: read
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Login to GHCR
         uses: docker/login-action@v3
@@ -115,20 +126,26 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-          
+
       - name: Deploy
         env:
           SECRET_KEY: ${{ secrets.SECRET_KEY }}
-        run: bash scripts/deploy.sh production "${{ needs.image.outputs.image }}"
+          IMAGE: ${{ needs.image.outputs.image }}
+        run: bash scripts/deploy.sh production "$IMAGE"
 
       - name: Smoke test
-        run: bash scripts/smoke-test.sh "${{ needs.image.outputs.version }}"
+        env:
+          VERSION: ${{ needs.image.outputs.version }}
+        run: bash scripts/smoke-test.sh "$VERSION"
 
       - name: Deployment summary
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+          VERSION: ${{ needs.image.outputs.version }}
         run: |
           echo "## Déploiement en production" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Image : ${{ needs.image.outputs.image }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Version : ${{ needs.image.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Image : $IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Version : $VERSION" >> "$GITHUB_STEP_SUMMARY"
           echo "- Commit : $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
           echo "- Auteur du déclenchement : $GITHUB_ACTOR" >> "$GITHUB_STEP_SUMMARY"
 
@@ -142,7 +159,9 @@ jobs:
       contents: write
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Create GitHub release
         run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
