@@ -530,4 +530,20 @@ avant son enregistrement dans l'historique Git.
 Le fichier de test a ensuite été supprimé.
 ![Rejet de commit](captures/rejet-commit.png)
 
+##### Première exécution de Gitleaks en CI
+
+La première exécution du workflow Security a échoué
+avec un code de sortie égal à 1.
+
+Gitleaks a détecté un identifiant de stockage dans
+l'historique Git :
+
+- Fichier : app/config.py
+- Ligne : 9
+- Règle : aws-access-token
+
+Cette détection confirme que la suppression des secrets
+dans le code actuel ne suffit pas à supprimer leur
+présence dans les anciens commits.
+
 ## Jour 4 – DAST, non-régression, performance du pipeline
