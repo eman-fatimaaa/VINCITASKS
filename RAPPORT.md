@@ -641,4 +641,89 @@ disposant d'un correctif sont bloquantes dans Trivy.
 Bandit bloque les anomalies de sévérité moyenne
 ou supérieure.
 
+##### Première exécution du pipeline de sécurité
+
+| Contrôle | Résultat |
+|---|---|
+| Gitleaks | Succès |
+| Semgrep | Job réussi |
+| Bandit | 3 anomalies de sévérité moyenne |
+| pip-audit | 25 vulnérabilités signalées dans 4 dépendances |
+| Trivy filesystem | Succès |
+| Trivy image | Vulnérabilités détectées |
+| Génération du SBOM | Succès |
+
+Les dépendances Python concernées sont Flask,
+Werkzeug, Jinja2 et Requests.
+
+Trivy a également détecté des vulnérabilités dans
+les composants système de l'image Docker, notamment
+OpenSSL et passwd.
+
+L'échec du pipeline est attendu et démontre le
+fonctionnement des contrôles de sécurité bloquants.
+
+La génération du SBOM reste possible malgré
+l'échec de l'analyse de l'image.
+
+##### Vérification des preuves de sécurité
+
+Le rapport SARIF généré par Semgrep a été validé
+et transmis avec succès à GitHub Code Scanning.
+
+Le SBOM a également été généré et archivé malgré
+l'échec du scan de l'image Docker.
+
+- Nom de l'artefact : vincitasks-sbom.
+- Taille : 12.2 KB.
+- Format configuré : CycloneDX.
+- Durée de conservation configurée : 90 jours.
+
+![Upload SARIF](captures/semgrep-sarif.png)
+
+![Artefact SBOM](captures/sbom-artifact.png)
+
+##### Analyse des résultats dans GitHub Code Scanning
+
+Le rapport SARIF produit par Semgrep a permis
+d'afficher 18 alertes de sécurité dans GitHub
+Code Scanning pour la Pull Request #28.
+
+### Étape 8 · Rendre les contrôles obligatoires
+Les principales anomalies observées sont :
+
+| Anomalie | Fichier | Niveau |
+|---|---|---|
+| Chargement YAML non sécurisé | app/routes.py:76 | Error |
+| Injection SQL | app/routes.py:68 | Error |
+| Configuration réseau non sécurisée | wsgi.py:6 | Warning |
+| Utilisation de tags GitHub Actions mutables | .github/workflows/ | Warning |
+
+Semgrep confirme les vulnérabilités applicatives
+détectées par Bandit et identifie également des
+risques liés à la chaîne d'approvisionnement logicielle.
+
+![Alertes Code Scanning](captures/code-scanning-alerts.png)
+
+### TP 3C — Remédiation, non-régression et conformité
+
+#### Étape 9 — Correction des vulnérabilités
+
+##### 9.1 — Injection SQL (B608)
+
+Un test de non-régression a été ajouté dans
+tests/test_security.py avant la correction du code.
+
+- Phase RED : le test échoue sur le code vulnérable.
+- Correction : remplacement de la concaténation SQL
+  par une requête paramétrée.
+- Phase GREEN : le test de sécurité réussit.
+
+Les paramètres fournis par l'utilisateur sont désormais
+traités comme des données et non comme des instructions SQL.
+
+Cette correction prévient les injections SQL dans
+la fonctionnalité de recherche.
+![Test SQL Injection](captures/test_sql_injection.png)
+
 ## Jour 4 – DAST, non-régression, performance du pipeline
