@@ -1,6 +1,6 @@
 # Rapport de TP – CI/CD M1
 
-Nom(s) : Eman Fatima, Remy Dubois, Audrey
+Nom(s) : Eman Fatima
 Dépôt : https://github.com/eman-fatimaaa/VINCITASKS/tree/feat/priorite-taches
 
 ## Jour 1 — Contrôle des changements et intégration continue
@@ -725,5 +725,97 @@ traités comme des données et non comme des instructions SQL.
 Cette correction prévient les injections SQL dans
 la fonctionnalité de recherche.
 ![Test SQL Injection](captures/test_sql_injection.png)
+
+### Étape 10 — Mise à jour des dépendances
+
+L'analyse initiale avec pip-audit a identifié 25 vulnérabilités
+dans quatre dépendances Python.
+
+| Dépendance | Ancienne version | Nouvelle version |
+|---|---|---|
+| Flask | 3.0.3 | 3.1.3 |
+| Werkzeug | 3.0.3 | 3.1.9 |
+| Jinja2 | 3.1.4 | 3.1.6 |
+| Requests | 2.31.0 | 2.33.0 |
+
+Les versions ont été mises à jour dans requirements.txt.
+Le conteneur Docker a ensuite été reconstruit afin de vérifier
+que les nouvelles versions étaient effectivement installées.
+
+L'analyse Trivy a également identifié 11 vulnérabilités HIGH
+disposant d'un correctif dans les paquets système Debian.
+
+Le Dockerfile a été modifié pour appliquer les mises à jour
+de sécurité des paquets système.
+
+| Indicateur | Avant correction | Après correction |
+|---|---:|---:|
+| Vulnérabilités HIGH | 60 | 49 |
+| Vulnérabilités CRITICAL | 0 | 0 |
+| Vulnérabilités HIGH avec correctif | 11 | 0 |
+
+Le scan Trivy final ne détecte aucune vulnérabilité HIGH
+ou CRITICAL disposant d'un correctif disponible.
+
+### Étape 11 — Gestion des dérogations de sécurité
+
+Après la mise à jour des dépendances et des paquets système,
+49 vulnérabilités de sévérité HIGH restent détectées par Trivy,
+sans correctif disponible au moment de l'analyse.
+
+Un fichier .trivyignore a été créé pour documenter une demande
+de dérogation conformément à la règle R8 de la PSSI.
+
+| Critère | Description |
+|---|---|
+| Identifiant | CVE-2026-76642 |
+| Composant | bsdutils (util-linux) |
+| Sévérité | HIGH |
+| Justification | Aucun correctif disponible |
+| Mesure compensatoire | Exécution du conteneur sans privilèges root |
+| Validateur | RSSI — validation à obtenir |
+| Date de demande | 18/12/2026 |
+| Expiration proposée | 17/01/2027 |
+
+La durée proposée de la dérogation respecte la limite de
+30 jours imposée par la PSSI.
+
+La vulnérabilité reste commentée dans .trivyignore en attendant
+la validation du RSSI. Aucune exclusion active n'a été appliquée.
+
+Une réévaluation devra être effectuée dès qu'un correctif
+sera disponible.
+
+### Étape 12 — Matrice de conformité PSSI
+
+| Règle | Contrôle automatisé | Où dans le pipeline | Preuve produite | Limite ou risque résiduel |
+|---|---|---|---|---|
+| R1 | Détection des secrets avec Gitleaks en CI et pre-commit | security.yml / pre-commit | Logs Gitleaks et refus d'un commit contenant un faux secret | La révocation sous 24 h nécessite une intervention humaine. |
+| R2 | Protection de main et approbation du déploiement | Branch protection / environnement production | Historique des PR et des déploiements | La revue par une personne distincte doit être vérifiée. |
+| R3 | Analyse des dépendances et des images avec pip-audit et Trivy | Jobs sca et image | Rapports avant/après : 0 vulnérabilité HIGH ou CRITICAL avec correctif disponible dans l'image | 49 vulnérabilités HIGH sans correctif restent à surveiller. |
+| R4 | Analyse statique avec Bandit et Semgrep | Jobs bandit et sast | Rapport Bandit sans alerte et rapport SARIF | Couverture partielle : Semgrep est non bloquant. |
+| R5 | Image minimale, utilisateur non-root et scan Trivy | Dockerfile / job image | Résultats Trivy et configuration Docker | Vérifier que la publication dépend du succès du scan de sécurité. |
+| R6 | Génération d'un SBOM au format CycloneDX | Job image | Artefact SBOM | Vérifier l'association du SBOM à chaque version livrée. |
+| R7 | Permissions minimales et externalisation des secrets | Workflows GitHub Actions / environnement production | Configuration des permissions et des secrets | Une revue régulière des droits reste nécessaire. |
+| R8 | Documentation des dérogations dans .trivyignore | Gestion des exceptions Trivy | Exception documentée avec justification et date d'expiration | La validation du RSSI et le contrôle de l'expiration ne sont pas automatisés. |
+| R9 | Non couverte | Aucun job DAST | Aucune preuve DAST | Proposition : intégrer OWASP ZAP dans un environnement de recette avant le déploiement. |
+| R10 | Conservation des artefacts de sécurité | GitHub Actions / upload-artifact | SBOM configuré pour une conservation de 90 jours | Vérifier la rétention des journaux des workflows à 90 jours minimum. |
+
+### Conclusion
+
+Le pipeline VinciTasks intègre désormais une démarche DevSecOps
+et applique le principe du shift left.
+
+Les vulnérabilités liées à l'injection SQL, à la désérialisation YAML
+et à la configuration du serveur ont été corrigées et couvertes
+par des tests de non-régression.
+
+Les dépendances Python et les paquets système de l'image Docker
+ont été mis à jour. Le scan Trivy final ne détecte aucune
+vulnérabilité HIGH ou CRITICAL disposant d'un correctif.
+
+Les risques résiduels restent identifiés et documentés.
+Des améliorations sont proposées pour les règles partiellement
+couvertes ou non couvertes.
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
